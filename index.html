@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CineMap: find your next movie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f4f9;--ink:#141a2e;--mut:#667089;--card:#fff;--line:#dfe3ee;--acc:#4b3fe0;--g:#1f9d6a;--a:#e0991a;--r:#98a0b3}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1220;--ink:#eef0f8;--mut:#9ba3bb;--card:#181c30;--line:#2a3050;--acc:#8f86ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+h1,h2,.logo{font-family:"Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px 24px}
+.logo{font-size:22px;font-weight:800}
+[hidden]{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 60px;text-align:center}
+h1{font-size:clamp(34px,6vw,54px);line-height:1.05;font-weight:800}
+.sub{color:var(--mut);margin:12px 0 30px}
+.lab{font-weight:600;margin:26px 0 12px;text-align:left}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.chip{display:flex;align-items:center;gap:10px;padding:13px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);text-align:left;font-weight:500;transition:.15s}
+.chip span{font-size:22px}
+.chip:hover{border-color:var(--acc)}
+.chip.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card));font-weight:700}
+.field{position:relative;display:flex;gap:10px}
+.field input{flex:1;min-width:0;padding:16px 18px;font-size:18px;border:2px solid var(--line);border-radius:14px;background:var(--card)}
+.go{padding:0 26px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-weight:700}
+.go:hover{filter:brightness(1.1)}
+.drop{position:absolute;left:0;right:calc(100% - 100% + 0px);top:62px;width:calc(100% - 140px);max-height:300px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px #0003;z-index:5;text-align:left}
+.opt{display:flex;gap:12px;align-items:center;padding:9px 14px;cursor:pointer}
+.opt:hover{background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.opt img,.opt i{width:34px;height:48px;object-fit:cover;border-radius:5px;background:var(--line);flex:none}
+.opt small{display:block;color:var(--mut)}
+.langs{display:flex;flex-wrap:wrap;gap:8px;text-align:left}.lg{padding:7px 14px;border:2px solid var(--line);border-radius:99px;background:var(--card);font-size:14px}.lg:hover{border-color:var(--acc)}.lg.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card));font-weight:700}
+.try{margin-top:26px;color:var(--mut);font-size:14px}
+.try button{border:1px solid var(--line);background:none;border-radius:99px;padding:4px 12px;margin:4px 3px}
+.try button:hover{border-color:var(--acc)}
+.note{margin-top:16px;padding:12px 16px;border-radius:12px;background:color-mix(in srgb,var(--a) 18%,var(--card));text-align:left}
+#load{text-align:center;padding:120px 20px;color:var(--mut)}
+.spin{width:44px;height:44px;border:5px solid var(--line);border-top-color:var(--acc);border-radius:50%;margin:0 auto 16px;animation:sp .9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:4px 24px 12px}
+.bar h2{font-size:24px;flex:1;min-width:220px}
+.back{padding:9px 16px;border:2px solid var(--line);border-radius:99px;background:var(--card);font-weight:600}
+.leg{display:flex;gap:16px;font-size:14px;color:var(--mut);flex-wrap:wrap}
+.leg b{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.stage{margin:0 16px;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:auto}
+svg{display:block;width:100%;min-width:760px;height:auto}
+.nd{cursor:pointer;animation:in .5s both}
+.nd:hover rect.fr,.nd.sel rect.fr{stroke-width:6}
+@keyframes in{from{opacity:0}}
+.ring{fill:none;stroke:var(--line);stroke-dasharray:5 7}
+.rl{fill:var(--mut);font-size:12px;text-anchor:middle}
+.nl{fill:var(--ink);font-size:12px;font-weight:600;text-anchor:middle;paint-order:stroke;stroke:var(--card);stroke-width:4px}
+#panel{position:fixed;right:0;top:0;bottom:0;width:min(400px,100%);background:var(--card);border-left:1px solid var(--line);box-shadow:-10px 0 30px #0002;padding:22px;overflow:auto;transform:translateX(105%);transition:transform .25s;z-index:10}
+#panel.open{transform:none}
+#panel .x{position:absolute;right:14px;top:12px;border:0;background:none;font-size:28px;color:var(--mut)}
+.hd{display:flex;gap:14px;margin-top:14px}
+.hd img{width:92px;height:138px;object-fit:cover;border-radius:10px;background:var(--line)}
+.hd h2{font-size:24px;line-height:1.15}
+.meta{color:var(--mut);font-size:14px;margin-top:6px}
+.tag{display:inline-block;margin-top:8px;padding:3px 12px;border-radius:99px;color:#fff;font-size:13px;font-weight:700}
+#panel h3{margin:22px 0 8px;font-size:16px}
+#panel ul{margin:0;padding-left:20px}
+#panel li{margin:6px 0}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.btns button,.btns a{padding:11px 16px;border-radius:12px;border:2px solid var(--line);background:none;text-decoration:none;color:var(--ink);font-weight:600}
+.btns .p{background:var(--acc);border-color:var(--acc);color:#fff}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:24px}
+@media(max-width:560px){.field{flex-direction:column}.go{padding:14px}.drop{width:100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="logo">CineMap</div></header>
+
+<main id="home" class="wrap">
+  <h1>What do you feel like watching?</h1>
+  <p class="sub">Pick how you want to search, type what you like, and we’ll draw you a map of movies you’ll enjoy.</p>
+  <div class="lab">1. I want to search by</div>
+  <div class="chips" id="chips"></div>
+  <div class="lab" id="lbl">2. Type it here</div>
+  <div class="field">
+    <input id="inp" autocomplete="off" aria-label="Search">
+    <div class="drop" id="box" hidden></div>
+    <button class="go" id="go">Show my map</button>
+  </div>
+  <div class="lab" style="margin-top:22px">3. Which film languages? <small style="color:var(--mut);font-weight:400">Optional. Pick one or more, or leave empty for all.</small></div>
+  <div class="langs" id="langs"></div>
+  <div class="note" id="note" hidden></div>
+  <div class="try" id="try">Not sure? Try:</div>
+</main>
+
+<div id="load" hidden><div class="spin"></div>Drawing your map…</div>
+
+<section id="map" hidden>
+  <div class="bar">
+    <button class="back" id="back">Start over</button>
+    <h2 id="mt"></h2>
+    <div class="leg"><span><b style="background:var(--g)"></b>Best match</span><span><b style="background:var(--a)"></b>Great</span><span><b style="background:var(--r)"></b>Worth a try</span></div>
+  </div>
+  <p class="sub" style="margin:0 24px 12px">The closer a movie sits to the centre, the more likely you’ll enjoy it. Tap any movie to see why.</p>
+  <div class="stage"><svg id="svg" viewBox="0 0 1100 800" role="img" aria-label="Movie recommendation map"></svg></div>
+</section>
+
+<aside id="panel" aria-live="polite"></aside>
+<footer>Movie data from Wikidata and Wikipedia. Posters from Wikimedia Commons.</footer>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const wd=(v,f)=>fetch("https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=en&uselang=en&type=item&limit=30&search="+encodeURIComponent(v)).then(r=>r.json()).then(j=>j.search.filter(f).slice(0,6).map(x=>({id:x.id,name:x.label||x.id,sub:x.description||""}))).catch(e=>{throw Error("search step: "+e.message)});
+const sp=q=>fetch("https://query.wikidata.org/sparql?format=json&query="+encodeURIComponent(q)).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(j=>j.results.bindings).catch(e=>{throw Error("data step: "+e.message)});
+const ds=x=>x.description||"";
+const person=re=>v=>wd(v,x=>re.test(ds(x))).then(r=>r.length?r:wd(v,x=>/actor|actress|director|filmmaker/i.test(ds(x))));
+const TYPES={
+ title:{i:"🎬",l:"A movie I loved",ph:"e.g. Drishyam",find:v=>wd(v,x=>/film|movie/i.test(ds(x))&&!/series|franchise|studio|festival|award|company/i.test(ds(x)))},
+ genre:{i:"🎭",l:"Genre",ph:"e.g. Thriller",find:v=>wd(v,x=>/film/i.test((x.label||"")+" "+ds(x))&&/genre/i.test(ds(x)))},
+ director:{i:"🎥",l:"Director",ph:"e.g. Christopher Nolan",find:person(/director|filmmaker/i)},
+ actor:{i:"⭐",l:"Actor",ph:"e.g. Shah Rukh Khan",find:person(/\bactor\b/i)},
+ actress:{i:"🌟",l:"Actress",ph:"e.g. Deepika Padukone",find:person(/actress/i)},
+ theme:{i:"💡",l:"Theme or topic",ph:"e.g. heist, time travel, revenge",find:v=>wd(v,()=>true)}
+};
+const LANGS={en:{n:"English",h:"Hollywood",q:["Q1860"]},hi:{n:"Hindi",h:"Bollywood",q:["Q1568"]},ta:{n:"Tamil",h:"Kollywood",q:["Q5885"]},te:{n:"Telugu",h:"Tollywood",q:["Q8097"]},ml:{n:"Malayalam",h:"Mollywood",q:["Q36236"]},kn:{n:"Kannada",q:["Q33673"]},pa:{n:"Punjabi",q:["Q58635"]},mr:{n:"Marathi",q:["Q1571"]},bn:{n:"Bengali",q:["Q9610"]},ko:{n:"Korean",q:["Q9176"]},ja:{n:"Japanese",q:["Q5287"]},zh:{n:"Chinese",q:["Q7850","Q9192","Q9186"]},fr:{n:"French",q:["Q150"]},de:{n:"German",q:["Q188"]},nl:{n:"Dutch",q:["Q7411"]},es:{n:"Spanish",q:["Q1321"]},it:{n:"Italian",q:["Q652"]},ru:{n:"Russian",q:["Q7737"]},tr:{n:"Turkish",q:["Q256"]},pt:{n:"Portuguese",q:["Q5146"]}};
+const LANG=new Set();
+Object.entries(LANGS).forEach(([k,l])=>{const b=document.createElement("button");b.className="lg";b.textContent=l.n+(l.h?" ("+l.h+")":"");b.onclick=()=>{LANG.has(k)?LANG.delete(k):LANG.add(k);b.classList.toggle("on",LANG.has(k))};$("#langs").append(b)});
+const LF=()=>LANG.size?`?f wdt:P364 ?lg.VALUES ?lg{${[...LANG].flatMap(k=>LANGS[k].q).map(q=>"wd:"+q).join(" ")}}.`:"";
+let type="title",picked=null,list=[],tk=0,tm,D=null;
+const inp=$("#inp"),box=$("#box");
+
+Object.entries(TYPES).forEach(([k,t])=>{const b=document.createElement("button");b.className="chip";b.dataset.k=k;b.innerHTML=`<span>${t.i}</span>${t.l}`;b.onclick=()=>setType(k);$("#chips").append(b)});
+[["title","Drishyam"],["director","Christopher Nolan"],["genre","Thriller"],["actress","Alia Bhatt"]].forEach(([k,v])=>{const b=document.createElement("button");b.textContent=v;b.onclick=()=>{setType(k);inp.value=v;submit()};$("#try").append(b)});
+function setType(k){type=k;picked=null;list=[];inp.value="";drop();document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c.dataset.k===k));inp.placeholder=TYPES[k].ph;$("#note").hidden=true;inp.focus()}
+function note(t){const n=$("#note");n.innerHTML=t;n.hidden=false}
+function err(e){note(e.message==="none"?"No films found for that combination. Try removing a language or searching something broader.":"We couldn’t reach the movie database. Check your internet connection and try again.<br><small>Details: "+esc(e.message)+"</small>");console.error(e)}
+async function suggest(){const v=inp.value.trim(),id=++tk;if(!v){list=[];return drop()}try{const r=await TYPES[type].find(v);if(id===tk){list=r;drop()}}catch(e){err(e)}}
+function drop(){box.innerHTML=list.map((x,i)=>`<div class="opt" data-i="${i}">${x.img?`<img src="${x.img}" alt="">`:"<i></i>"}<div><b>${esc(x.name)}</b><small>${esc(x.sub||"")}</small></div></div>`).join("");box.hidden=!list.length}
+box.onmousedown=e=>{const o=e.target.closest(".opt");if(o){picked=list[o.dataset.i];inp.value=picked.name;list=[];drop()}};
+inp.oninput=()=>{picked=null;clearTimeout(tm);tm=setTimeout(suggest,250)};
+inp.onblur=()=>setTimeout(()=>{box.hidden=true},150);
+inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();submit()}};
+$("#go").onclick=submit;
+async function submit(){const v=inp.value.trim();if(!v)return inp.focus();try{if(!picked){const r=await TYPES[type].find(v);if(!r.length)return note(`We couldn’t find “${esc(v)}”. Check the spelling or try another search type.`);picked=r[0]}list=[];drop();run(type,picked)}catch(e){err(e)}}
+function show(w){["home","load","map"].forEach(x=>$("#"+x).hidden=x!==w);$("#panel").classList.remove("open")}
+$("#back").onclick=()=>show("home");
+async function run(t,it){show("load");try{D=await build(t,it);draw(D);show("map");posters(D.M)}catch(e){show("home");err(e)}}
+
+/* ===== Recommendation engine (Wikidata) ===== */
+const FILM=`?f wikibase:sitelinks ?sl.OPTIONAL{?f wdt:P3383 ?pc}OPTIONAL{?f wdt:P18 ?im}OPTIONAL{?f wdt:P577 ?d0}OPTIONAL{?f schema:description ?ds.FILTER(lang(?ds)="en")}SERVICE wikibase:label{bd:serviceParam wikibase:language "en".}`;
+const TY="?f wdt:P31/wdt:P279* wd:Q11424.",T0="?f wdt:P31 wd:Q11424.",S="?f ?fLabel ?sl (SAMPLE(?pc) AS ?pic)(SAMPLE(?im) AS ?img)(MIN(?d0) AS ?dt)(SAMPLE(?ds) AS ?desc)";
+const U=(b,k)=>b[k]?.value;
+const pop=m=>Math.min(Math.log10(m.sl+1)/2.2,1);
+function merge(rows,fn){const o={};rows.forEach(b=>{const id=U(b,"f").split("/").pop(),t=U(b,"fLabel");if(/^Q\d+$/.test(t))return;const p=U(b,"pic"),m=o[id]||(o[id]={id,title:t,sl:+U(b,"sl"),year:(U(b,"dt")||"").slice(0,4),desc:U(b,"desc")||"",sh:{d:[],c:[],s:[],g:[]}});if(!m.pic&&p)m.pic=p.replace("http:","https:")+"?width=200";fn&&fn(m,b)});return Object.values(o)}
+const wa=p=>fetch("https://www.wikidata.org/w/api.php?format=json&origin=*&"+p).then(r=>r.json());
+async function catRows(name){
+ const c=await fetch("https://en.wikipedia.org/w/api.php?action=query&list=categorymembers&cmtype=page&cmlimit=100&format=json&origin=*&cmtitle="+encodeURIComponent("Category:Films directed by "+name)).then(r=>r.json());
+ const ts=(c.query?.categorymembers||[]).map(x=>x.title),ids=[];
+ for(let i=0;i<ts.length;i+=50){const j=await wa("action=wbgetentities&sites=enwiki&props=labels&languages=en&titles="+encodeURIComponent(ts.slice(i,i+50).join("|")));Object.keys(j.entities||{}).forEach(k=>/^Q\d+$/.test(k)&&ids.push(k))}
+ return ids.length?sp(`SELECT ${S} WHERE{VALUES ?f{${ids.map(x=>"wd:"+x).join(" ")}}${LF()}${FILM}}GROUP BY ?f ?fLabel ?sl`):[];
+}
+async function posters(M){
+ const need=M.filter(m=>!m.pic);if(!need.length)return;
+ try{
+  const j=await wa("action=wbgetentities&props=sitelinks&sitefilter=enwiki&ids="+need.map(m=>m.id).join("|"));
+  await Promise.all(need.map(async m=>{try{
+   const r=await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(j.entities[m.id].sitelinks.enwiki.title)).then(r=>r.json()),u=r.thumbnail?.source;
+   if(!u)return;m.pic=u;
+   const g=D&&D.M===M&&document.querySelector(`.nd[data-i="${M.indexOf(m)}"]`);if(!g)return;
+   const f=g.querySelector("rect.fr"),im=document.createElementNS("http://www.w3.org/2000/svg","image");
+   ["x","y","width","height"].forEach(k=>im.setAttribute(k,f.getAttribute(k)));
+   im.setAttribute("href",u);im.setAttribute("clip-path","url(#cp)");im.setAttribute("preserveAspectRatio","xMidYMid slice");
+   f.after(im);g.querySelector("text:not(.nl)")?.remove();
+  }catch(e){}}));
+ }catch(e){}
+}
+async function build(t,it){
+ let M;
+ if(t==="title"){
+  const id="wd:"+it.id,u=(p,k)=>`{${id} wdt:${p} ?v.BIND("${k}" AS ?k)}`,src={d:[],c:[],s:[],g:[],l:[]};
+  (await sp(`SELECT ?k ?v ?vLabel WHERE{${u("P57","d")}UNION${u("P161","c")}UNION${u("P136","g")}UNION${u("P921","s")}UNION${u("P364","l")}SERVICE wikibase:label{bd:serviceParam wikibase:language "en".}}`)).forEach(b=>src[U(b,"k")].push({id:U(b,"v").split("/").pop(),n:U(b,"vLabel")}));
+  const L=k=>src[k].slice(0,40).map(x=>"wd:"+x.id).join(" "),V=L("d")+" "+L("c")+" "+L("s"),K={P57:"d",P161:"c",P921:"s"};
+  const[r1,r2]=await Promise.allSettled([
+   V.trim()?sp(`SELECT ${S} ?p ?vLabel WHERE{VALUES ?v{${V}}VALUES ?p{wdt:P57 wdt:P161 wdt:P921}?f ?p ?v.${TY}${LF()}${FILM}FILTER(?sl>=6)}GROUP BY ?f ?fLabel ?sl ?p ?vLabel ORDER BY DESC(?sl) LIMIT 400`):[],
+   src.g.length?sp(`SELECT ${S} ?gLabel WHERE{VALUES ?g{${L("g")}}?f wdt:P136 ?g.${T0}${LANG.size?LF():src.l.length?`?f wdt:P364 wd:${src.l[0].id}.`:""}${FILM}FILTER(?sl>=6)}GROUP BY ?f ?fLabel ?sl ?gLabel ORDER BY DESC(?sl) LIMIT 120`):[]]);
+  if(r1.status!=="fulfilled"&&r2.status!=="fulfilled")throw r1.reason;
+  M=merge([...(r1.value||[]),...(r2.value||[])],(m,b)=>{
+   if(U(b,"p")){const k=K[U(b,"p").split("/").pop()],n=U(b,"vLabel");if(n&&!m.sh[k].includes(n))m.sh[k].push(n)}
+   const g=U(b,"gLabel");if(g&&!m.sh.g.includes(g))m.sh.g.push(g)}).filter(m=>m.id!==it.id);
+  M.forEach(m=>m.s=.3*!!m.sh.d.length+.08*Math.min(m.sh.c.length,4)+.2*!!m.sh.g.length+.1*Math.min(m.sh.s.length,3)+.18*pop(m));
+ }else{
+  const P={director:"wdt:P57",actor:"wdt:P161",actress:"wdt:P161",genre:"wdt:P136",theme:"wdt:P921"}[t],mn=t==="genre"||t==="theme"?12:3;
+  let rows=await sp(`SELECT ${S} WHERE{?f ${P} wd:${it.id}.${mn>3?T0:TY}${LF()}${FILM}FILTER(?sl>=${mn})}GROUP BY ?f ?fLabel ?sl ORDER BY DESC(?sl) LIMIT 200`);
+  if(t==="director")rows=rows.concat(await catRows(it.name).catch(()=>[]));
+  M=merge(rows);
+  M.forEach(m=>m.s=pop(m));
+ }
+ if(!M.length)throw Error("none");
+ M.sort((a,b)=>b.s-a.s);
+ const wp=M.filter(m=>m.pic);if(wp.length>=12)M=wp;
+ M=M.slice(0,18);
+ const hi=M[0].s,lo=M[M.length-1].s;
+ M.forEach(m=>{m.n=hi===lo?1:(m.s-lo)/(hi-lo);m.why=why(m,t,it)});
+ return{t,it,M};
+}
+function why(m,t,it){
+ const w=[],n=esc(it.name),j=a=>esc(a.slice(0,4).join(", "));
+ if(t==="title"){const s=m.sh;
+  if(s.d.length)w.push(`Directed by ${j(s.d)}, who also directed <b>${n}</b>.`);
+  if(s.c.length)w.push(`Shares cast with <b>${n}</b>: ${j(s.c)}.`);
+  if(s.g.length)w.push(`Same genre as <b>${n}</b>: ${j(s.g)}.`);
+  if(s.s.length)w.push(`Explores a similar subject: ${j(s.s)}.`);
+ }else if(t==="director")w.push(`Directed by <b>${n}</b>.`);
+ else if(t==="actor"||t==="actress")w.push(`<b>${n}</b> is part of the cast.`);
+ else if(t==="genre")w.push(`A well-known title in the <b>${n}</b> category.`);
+ else w.push(`A film about <b>${n}</b>.`);
+ if(m.n>=.66)w.push("One of the most widely discussed films here, so it’s a safe pick.");
+ return w;
+}
+
+/* ===== Map drawing ===== */
+const CX=550,CY=400,RMIN=165,RMAX=335,XS=1.34,col=n=>n>=.66?"var(--g)":n>=.33?"var(--a)":"var(--r)",tier=n=>n>=.66?"Best match":n>=.33?"Great match":"Worth a try";
+function draw(d){
+ const{M,t,it}=d,nm=esc(it.name);
+ $("#mt").textContent={title:`Because you liked ${it.name}`,director:`Films by ${it.name}`,actor:`Films with ${it.name}`,actress:`Films with ${it.name}`,genre:`Top ${it.name} films`,theme:`Films about “${it.name}”`}[t]+(LANG.size?" · "+[...LANG].map(k=>LANGS[k].n).join(", "):"");
+ M.forEach((m,i)=>{m.r=RMIN+(1-m.n)*(RMAX-RMIN);m.a=i*2.39996});
+ const P=m=>[CX+m.r*XS*Math.cos(m.a),CY+m.r*Math.sin(m.a)];
+ for(let k=0;k<150;k++)for(let i=0;i<M.length;i++)for(let j=i+1;j<M.length;j++){
+  const a=P(M[i]),b=P(M[j]),dd=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  if(dd<115){const s=(115-dd)/115*.07,da=Math.atan2(Math.sin(M[j].a-M[i].a),Math.cos(M[j].a-M[i].a)),sg=da>=0?1:-1;M[i].a-=sg*s;M[j].a+=sg*s}
+ }
+ let s=`<defs><clipPath id="cp" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".09"/></clipPath><clipPath id="cc" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath></defs>`;
+ [[RMIN,"Best match"],[(RMIN+RMAX)/2,"Great"],[RMAX,"Worth a try"]].forEach(([r,l])=>s+=`<ellipse class="ring" cx="${CX}" cy="${CY}" rx="${r*XS}" ry="${r}"/><text class="rl" x="${CX}" y="${CY-r-6}">${l}</text>`);
+ M.forEach(m=>{const[x,y]=P(m);s+=`<line x1="${CX}" y1="${CY}" x2="${x}" y2="${y}" stroke="${col(m.n)}" stroke-opacity="${.25+.5*m.n}" stroke-width="${1+2.5*m.n}"/>`});
+ s+=`<circle cx="${CX}" cy="${CY}" r="58" fill="var(--acc)"/>`+(it.img?`<image href="${it.img}" x="${CX-54}" y="${CY-54}" width="108" height="108" clip-path="url(#cc)" preserveAspectRatio="xMidYMid slice"/>`:`<text x="${CX}" y="${CY+14}" font-size="40" text-anchor="middle">${TYPES[t].i}</text>`)+`<text class="nl" x="${CX}" y="${CY+80}" style="font-size:14px">${nm.length>26?nm.slice(0,25)+"…":nm}</text>`;
+ M.forEach((m,i)=>{const[x,y]=P(m),tt=m.title.length>17?m.title.slice(0,16)+"…":m.title;
+  s+=`<g class="nd" data-i="${i}" style="animation-delay:${i*45}ms" tabindex="0" role="button" aria-label="${esc(m.title)}"><title>${esc(m.title)}</title><rect class="fr" x="${x-35}" y="${y-52}" width="70" height="104" rx="8" fill="${col(m.n)}" stroke="${col(m.n)}" stroke-width="4"/>${m.pic?`<image href="${m.pic}" x="${x-35}" y="${y-52}" width="70" height="104" clip-path="url(#cp)" preserveAspectRatio="xMidYMid slice"/>`:`<text x="${x}" y="${y+10}" font-size="30" text-anchor="middle">🎬</text>`}<text class="nl" x="${x}" y="${y+68}">${esc(tt)}</text></g>`});
+ $("#svg").innerHTML=s;
+}
+const sv=$("#svg");
+sv.onclick=e=>{const g=e.target.closest(".nd");if(g)open(+g.dataset.i)};
+sv.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){const g=e.target.closest(".nd");if(g){e.preventDefault();open(+g.dataset.i)}}};
+function open(i){
+ const m=D.M[i],p=$("#panel");
+ document.querySelectorAll(".nd").forEach((g,k)=>g.classList.toggle("sel",k===i));
+ p.dataset.id=m.id;
+ p.innerHTML=`<button class="x" aria-label="Close">×</button><div class="hd">${m.pic?`<img src="${m.pic}" alt="">`:""}<div><h2>${esc(m.title)}</h2><div class="meta">${esc(m.year)}</div><span class="tag" style="background:${col(m.n)}">${tier(m.n)}</span></div></div><h3>Why you’ll like it</h3><ul>${m.why.map(x=>`<li>${x}</li>`).join("")}</ul><h3>The story</h3><div id="story">${esc(m.desc)||"Loading…"}</div><div class="btns"><button class="p" id="more">Find movies like this</button><a href="https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(m.title+" film")}" target="_blank" rel="noopener">More details</a></div>`;
+ p.classList.add("open");
+ p.querySelector(".x").onclick=()=>{p.classList.remove("open");document.querySelectorAll(".nd.sel").forEach(g=>g.classList.remove("sel"))};
+ $("#more").onclick=()=>run("title",{id:m.id,name:m.title,img:m.pic});
+ fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${m.id}&props=sitelinks&sitefilter=enwiki&format=json&origin=*`).then(r=>r.json()).then(j=>fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(j.entities[m.id].sitelinks.enwiki.title))).then(r=>r.json()).then(j=>{if(j.extract&&p.dataset.id===m.id)$("#story").textContent=j.extract}).catch(()=>{if(p.dataset.id===m.id&&$("#story").textContent==="Loading…")$("#story").textContent="No summary available."});
+}
+document.onkeydown=e=>{if(e.key==="Escape")$("#panel").classList.remove("open")};
+setType("title");inp.blur();
+</script>
+</body>
+</html>
